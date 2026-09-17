@@ -68,7 +68,7 @@ Add to `~/.claude/settings.json` (or `.claude/settings.json` for a project):
         "matcher": "Bash",
         "hooks": [
           { "type": "command",
-            "command": "$HOME/.claude/skills/blast-radius/hooks/blast-radius.sh" }
+            "command": "$HOME/.claude/skills/blast-radius/scripts/blast-radius.sh" }
         ]
       }
     ]
@@ -93,7 +93,7 @@ Requires `jq`. Verify it with:
 ```bash
 printf '%s' 'node -e "prisma.user.deleteMany()"' \
   | jq -Rs '{tool_input:{command:.}}' \
-  | ~/.claude/skills/blast-radius/hooks/blast-radius.sh
+  | ~/.claude/skills/blast-radius/scripts/blast-radius.sh
 ```
 
 ## What it is not

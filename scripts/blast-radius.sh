@@ -10,8 +10,7 @@
 set -uo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0
-INPUT=$(cat 2>/dev/null) || exit 0
-CMD=$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
+CMD=$(jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$CMD" ] || exit 0
 
 # Do NOT strip string literals: real commands carry the code inside quotes
@@ -40,12 +39,13 @@ BULK='deleteMany|updateMany|createMany|DELETE[[:space:]]+FROM|UPDATE[[:space:]]+
 LOOP='for[[:space:]]*\(|forEach|\.map\(|while[[:space:]]*\('
 WRITE='\.update\(|\.delete\(|\.create\(|\.upsert\(|emails\.send|sendMail|\.send\(|fetch\('
 
-hit_unbounded=0; hit_bulk=0; hit_loopwrite=0
-printf '%s' "$SCAN" | grep -Eqi "$UNBOUNDED" && hit_unbounded=1
-printf '%s' "$SCAN" | grep -Eqi "$BULK"      && hit_bulk=1
-if printf '%s' "$SCAN" | grep -Eqi "$LOOP" && printf '%s' "$SCAN" | grep -Eqi "$WRITE"; then hit_loopwrite=1; fi
-
-[ $((hit_unbounded + hit_bulk + hit_loopwrite)) -eq 0 ] && exit 0
+hit_unbounded=0
+if printf '%s' "$SCAN" | grep -Eqi "$UNBOUNDED"; then
+  hit_unbounded=1
+elif ! printf '%s' "$SCAN" | grep -Eqi "$BULK"; then
+  printf '%s' "$SCAN" | grep -Eqi "$LOOP" || exit 0
+  printf '%s' "$SCAN" | grep -Eqi "$WRITE" || exit 0
+fi
 
 # A dry run is the behaviour this hook exists to encourage - do not nag it.
 if printf '%s' "$SCAN" | grep -Eqi '\-\-dry|dry.?run|DRY_RUN|--check|--plan|SEND=0|APPLY=0'; then exit 0; fi
